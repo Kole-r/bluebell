@@ -1,0 +1,16 @@
+# Local configuration and secrets
+conf/config.yaml
+
+# Runtime logs
+logs/
+
+# Go build outputs
+/bin/
+*.exe
+*.test
+*.out
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
