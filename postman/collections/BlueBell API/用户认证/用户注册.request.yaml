@@ -1,0 +1,30 @@
+$kind: http-request
+url: http://localhost:8080/signup
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+        "username": "testuser123",
+        "password": "password123",
+        "re_password": "password123"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      var responseData = pm.response.json();
+      pm.test("Response code is 1000 (success)", function () {
+          pm.expect(responseData.code).to.equal(1000);
+      });
+
+      pm.test("Response has msg", function () {
+          pm.expect(responseData).to.have.property('msg');
+      });
+    language: text/javascript
+order: 1000

@@ -1,0 +1,21 @@
+$kind: http-request
+url: http://localhost:8080/test
+method: GET
+headers:
+  Authorization: Bearer invalid_token_here
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 200", function () {
+          pm.response.to.have.status(200);
+      });
+
+      var responseData = pm.response.json();
+      pm.test("Response code is 2005 (invalid token)", function () {
+          pm.expect(responseData.code).to.equal(2005);
+          pm.expect(responseData.msg).to.equal('无效的Token');
+      });
+
+      console.log('✓ 无效 Token 测试成功！');
+    language: text/javascript
+order: 2000
