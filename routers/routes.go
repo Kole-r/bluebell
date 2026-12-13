@@ -1,38 +1,32 @@
 package routers
 
 import (
+	"bluebell/controller"
 	"bluebell/logger"
-	"net/http"
+	"bluebell/middlewares"
+	"bluebell/settings"
 
 	"github.com/gin-gonic/gin"
-	"go.uber.org/zap"
 )
 
 func SetupRouter() *gin.Engine {
+	mode := settings.Conf.App.Mode
+	if mode == gin.ReleaseMode {
+		gin.SetMode(gin.ReleaseMode)
+	}
 	r := gin.New()
 	// 使用自定义的日志中间件
 	r.Use(logger.GinLogger(), logger.GinRecovery(true))
 
 	// 注册路由
-	r.GET("/ping", func(c *gin.Context) {
-		c.JSON(200, gin.H{
-			"message": "pong",
-		})
-	})
-	r.GET("/hello", func(c *gin.Context) {
-		zap.L().Debug(
-			"this is hello func",
-			zap.String("user", "ooo"),
-			zap.Int("age", 18),
-		)
+	r.POST("/signup", controller.SignUpHandler)
+	//登录路由
+	r.POST("/login", controller.LoginHandler)
 
-		c.String(http.StatusOK, "hello")
-	})
+	r.GET("test", middlewares.JWTAuthMiddleware(), func(ctx *gin.Context) {
 
-	r.GET("/panic", func(c *gin.Context) {
-		zap.L().Debug("this is panic func")
-		panic("this is a panic test")
-	})
+		ctx.String(200, "Hello, World!")
 
+	})
 	return r
 }
