@@ -1,0 +1,4 @@
+$kind: collection
+description: BlueBell 社交应用 API 集合
+variables:
+  token: ""

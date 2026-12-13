@@ -16,21 +16,42 @@ import (
 	"gopkg.in/natefinch/lumberjack.v2"
 )
 
-var lg *zap.Logger
+var lg *zap.Logger //创建一个全局的logger对象
 
 // InitLogger 初始化Logger
 func InitLogger() (err error) {
 	cfg := settings.Conf.Log
+	mode := settings.Conf.App.Mode
 	writeSyncer := getLogWriter(cfg.Filename, cfg.MaxSize, cfg.MaxBackups, cfg.MaxAge)
 	encoder := getEncoder()
-	var l = new(zapcore.Level)
-	err = l.UnmarshalText([]byte(cfg.Level))
+	var l = new(zapcore.Level)               //创建一个zapcore.Level对象，后续用于设置日志级别
+	err = l.UnmarshalText([]byte(cfg.Level)) //将配置文件中的日志级别字符串解析为zapcore.Level类型
 	if err != nil {
 		return
 	}
-	core := zapcore.NewCore(encoder, writeSyncer, l)
+	var core zapcore.Core
+	if mode == "dev" {
+		// 开发模式下将每条日志同时写到终端和日志文件，方便本地调试并保留日志记录。
+		// 控制台编码器使用更易读的文本格式；它只影响输出格式，不负责决定日志写到哪里。
+		consoleEncoder := zapcore.NewConsoleEncoder(zap.NewDevelopmentEncoderConfig())
 
-	lg = zap.New(core, zap.AddCaller())
+		// NewTee 将多个 Core 组合起来：一条日志会分别交给下面两个 Core 处理。
+		core = zapcore.NewTee(
+			// 第一个 Core：按开发模式的文本格式编码日志，并写入标准输出（通常就是当前终端）。
+			// Lock 为标准输出增加并发保护，避免多个 goroutine 同时写日志时内容交错。
+			zapcore.NewCore(consoleEncoder, zapcore.Lock(os.Stdout), zapcore.DebugLevel),
+			// 第二个 Core：使用 getEncoder 配置的编码器（此处为 JSON），并写入滚动日志文件。
+			zapcore.NewCore(encoder, writeSyncer, l),
+		)
+
+		// 把组合后的 Core 包装成 Logger；AddCaller 会在日志中记录调用日志的代码位置。
+		lg = zap.New(core, zap.AddCaller())
+	} else {
+		// 非开发模式（如生产环境）不向终端输出，只将日志写入滚动日志文件。
+		core = zapcore.NewCore(encoder, writeSyncer, l)
+		lg = zap.New(core, zap.AddCaller())
+	}
+
 	zap.ReplaceGlobals(lg) // 替换zap包中全局的logger实例，后续在其他包中只需使用zap.L()调用即可
 	return
 }

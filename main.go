@@ -4,6 +4,7 @@ import (
 	"bluebell/dao/mysql"
 	"bluebell/dao/redis"
 	"bluebell/logger"
+	"bluebell/pkg/snowflake"
 	"bluebell/routers"
 	"bluebell/settings"
 	"context"
@@ -42,6 +43,11 @@ func main() {
 		panic(err)
 	}
 	defer redis.CloseRedis() // 程序退出前关闭redis连接
+
+	if err := snowflake.Init(settings.Conf.App.StartTime, settings.Conf.App.MachineID); err != nil { // 初始化雪花算法
+		fmt.Println("init snowflake failed, err:", err)
+		panic(err)
+	}
 	//5.注册路由
 	r := routers.SetupRouter()
 	//6.启动服务(优雅关机)
