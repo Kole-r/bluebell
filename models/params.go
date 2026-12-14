@@ -10,6 +10,11 @@ type ParamSignUp struct {
 	RePassword string `json:"re_password" form:"re_password" binding:"required,eqfield=Password"`
 }
 
+type ParamRefreshToken struct {
+	AccessToken  string `json:"access_token" binding:"required"`
+	RefreshToken string `json:"refresh_token" binding:"required"`
+}
+
 type ParamLogin struct {
 	// 用户名
 	Username string `json:"username" form:"username" binding:"required,min=4,max=20"`

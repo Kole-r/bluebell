@@ -41,17 +41,23 @@ var (
 	ErrUserNotFound    = errors.New("用户不存在")
 	ErrInvalidPassword = errors.New("密码错误")
 )
-
-func Login(p *models.ParamLogin) (token string,err error) {
+// Login 登录逻辑
+func Login(p *models.ParamLogin) (aToken,rToken string,err error) {
 	user, err := mysql.GetUserByUsername(p.Username)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return "", ErrUserNotFound
+		return "", "", ErrUserNotFound
 	}
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if user.Password != mysql.EncryptPassword(p.Password) {
-		return "", ErrInvalidPassword
+		return "", "", ErrInvalidPassword
 	}
 	return jwt.GenToken(user.UserID, user.Username)
+}
+
+var ErrInvalidToken = jwt.ErrInvalidToken
+
+func RefreshToken(p *models.ParamRefreshToken) (string, string, error) {
+	return jwt.RefreshToken(p.AccessToken, p.RefreshToken)
 }

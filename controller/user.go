@@ -44,7 +44,7 @@ func LoginHandler(c *gin.Context) {
 		return
 	}
 	// 2.业务处理
-	token, err := logic.Login(p)
+	aToken,rToken, err := logic.Login(p)
 	if err != nil {
 		if errors.Is(err, logic.ErrUserNotFound) {
 			ResponseError(c, CodeUserNotExist)
@@ -61,7 +61,31 @@ func LoginHandler(c *gin.Context) {
 		return
 	}
 	// 3.返回响应
-	ResponseSuccess(c, token)
+	ResponseSuccess(c, gin.H{
+		"access_token": aToken,
+		"refresh_token": rToken,
+	})
+}
+// RefreshTokenHandler 刷新token
+func RefreshTokenHandler(c *gin.Context) {
+	var p models.ParamRefreshToken
+	if err := c.ShouldBindJSON(&p); err != nil {
+		ResponseError(c, CodeInvalidParam)
+		return
+	}
+	aToken, rToken, err := logic.RefreshToken(&p)
+	if errors.Is(err, logic.ErrInvalidToken) {
+		ResponseError(c, CodeInvalidToken)
+		return
+	}
+	if err != nil {
+		ResponseError(c, CodeServerBusy)
+		return
+	}
+	ResponseSuccess(c, gin.H{
+		"access_token":  aToken,
+		"refresh_token": rToken,
+	})
 }
 
 // paramErrorMsg 将参数校验的错误信息翻译为友好的提示

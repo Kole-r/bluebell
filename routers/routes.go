@@ -22,6 +22,7 @@ func SetupRouter() *gin.Engine {
 	r.POST("/signup", controller.SignUpHandler)
 	//登录路由
 	r.POST("/login", controller.LoginHandler)
+	r.POST("/refresh_token", controller.RefreshTokenHandler)
 
 	r.GET("test", middlewares.JWTAuthMiddleware(), func(ctx *gin.Context) {
 
